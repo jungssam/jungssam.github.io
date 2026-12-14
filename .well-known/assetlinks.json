@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.pigeonfamily.travel",
+      "sha256_cert_fingerprints": [
+        "9D:91:E5:A5:0B:A6:22:EB:8D:A3:23:7B:E0:20:FF:05:CD:E8:E7:90:64:FF:57:A3:64:7B:41:95:31:64:31:48"
+      ]
+    }
+  }
+]

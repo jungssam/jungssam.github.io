@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-QPVDF0ujkxf+qyWx3SktluYuCfkchxVWhtj56nGFraw='; base-uri 'none'; form-action 'none'">
+  <title>여행한칸 공유 링크 | Jungssam Lab</title>
+  <style>
+    :root { color-scheme: light; font: 100%/1.65 system-ui, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; color: #202822; background: #f9f8f3; }
+    body { margin: 0; }
+    main { margin: auto; max-width: 36rem; padding: clamp(1.25rem, 6vw, 3.5rem); }
+    h1 { margin: 0 0 .45rem; font-size: clamp(1.85rem, 5vw, 2.65rem); line-height: 1.2; }
+    p { margin: .35rem 0 1.2rem; }
+    a { color: #174735; text-underline-offset: .16em; overflow-wrap: anywhere; }
+    a:focus-visible { outline: 3px solid #174735; outline-offset: 4px; }
+    .open { display: inline-flex; align-items: center; min-height: 44px; padding: 0 .85rem; background: #234e3b; color: #fff; border-radius: .35rem; text-decoration: none; font-weight: 650; }
+    .open[hidden] { display: none; }
+    footer { margin-top: 1.6rem; padding-top: .9rem; border-top: 1px solid #cdd5cc; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1 id="title">여행한칸</h1>
+    <p id="instruction">공유받은 링크를 열면 여행한칸 앱에서 이어볼 수 있어요.</p>
+    <p><a class="open" id="open-app" hidden>여행한칸 앱에서 열기</a></p>
+    <p><a href="https://play.google.com/store/apps/details?id=com.pigeonfamily.travel">Google Play에서 설치 가능 여부 확인</a></p>
+    <p>설치한 뒤에는 처음 받은 공유 링크를 다시 열어 주세요.</p>
+    <footer><a href="https://jungssam.github.io/privacy-hub/apps/yeohaeng-hanchan/account-deletion/">계정과 데이터 삭제 요청</a></footer>
+    <noscript><p>링크를 이미 설치된 앱에서 열려면 브라우저에서 JavaScript를 켜 주세요.</p></noscript>
+  </main>
+  <script>
+const fragment = window.location.hash;
+const open = document.getElementById('open-app');
+const title = document.getElementById('title');
+const instruction = document.getElementById('instruction');
+const identifier = /^[a-zA-Z0-9][a-zA-Z0-9:_.-]{0,159}$/;
+const missionId = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+function route(hash) {
+  if (window.location.search || window.location.href.length > 1900) return null;
+  if (hash === '#/delete-account') return ['계정과 데이터 삭제', 'account/delete'];
+
+  const mission = /^#\/mission\/([^/?#]+)$/.exec(hash);
+  if (mission && missionId.test(mission[1])) return ['공유받은 미션', 'mission/' + mission[1].toLowerCase()];
+
+  const place = /^#\/place\/([^/?#]+)(?:\?revision=([^&#]+))?$/.exec(hash);
+  if (place) {
+    const guide = decodeURIComponent(place[1]);
+    const revision = place[2] && decodeURIComponent(place[2]);
+    if (identifier.test(guide) && (!revision || identifier.test(revision))) {
+      const query = revision ? '?revision=' + encodeURIComponent(revision) : '';
+      return ['공유받은 장소', 'place/' + encodeURIComponent(guide) + query];
+    }
+  }
+
+  const trip = /^#\/trip\?data=([^&#]+)$/.exec(hash);
+  if (trip) {
+    const payload = JSON.parse(decodeURIComponent(trip[1]));
+    if (payload && Object.keys(payload).sort().join() === 'd,r,v' && payload.v === 1 &&
+        Array.isArray(payload.d) && Array.isArray(payload.r)) {
+      return ['공유받은 여행 일정', 'trip?data=' + trip[1]];
+    }
+  }
+  return null;
+}
+
+function showLink() {
+  const hash = window.location.hash;
+  let destination;
+  try { destination = route(hash); } catch { destination = null; }
+  open.hidden = !destination;
+  if (!destination) {
+    title.textContent = hash ? '공유 링크를 확인해 주세요' : '여행한칸';
+    instruction.textContent = hash ? '받은 링크 전체를 다시 열어 주세요.' : '공유받은 링크를 열면 여행한칸 앱에서 이어볼 수 있어요.';
+    open.removeAttribute('href');
+    return;
+  }
+  title.textContent = destination[0];
+  instruction.textContent = hash === '#/delete-account'
+    ? '앱에서 탈퇴를 진행하거나 아래 삭제 요청 안내를 이용해 주세요.'
+    : '여행한칸이 설치되어 있으면 이 링크의 장소나 일정을 앱에서 이어볼 수 있어요.';
+  open.href = 'pigeontravel://' + destination[1];
+}
+
+window.addEventListener('hashchange', showLink);
+showLink();
+</script>
+</body>
+</html>
